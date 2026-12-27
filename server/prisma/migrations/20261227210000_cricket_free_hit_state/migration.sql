@@ -1,0 +1,5 @@
+ALTER TABLE "Innings"
+  ADD COLUMN "freeHitPending" BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE "Delivery"
+  ADD COLUMN "isFreeHit" BOOLEAN NOT NULL DEFAULT false;

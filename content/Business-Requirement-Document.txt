@@ -1,0 +1,577 @@
+# BUSINESS REQUIREMENTS DOCUMENT (BRD)
+
+## Project: Krikbuzz Live — A Live Cricket Match Centre with AI
+
+| Document Information | Details |
+|---|---|
+| Project Name | Krikbuzz Live |
+| Document Type | Business Requirements Document |
+| Version | 1.0 |
+| Date | 26 December 2026 |
+| Status | Initial Draft |
+| Project Type | Full-stack Web Application |
+| Primary Platform | Mobile-first Web Application |
+
+---
+
+# 1. Executive Summary
+
+Krikbuzz Live is a real-time cricket match centre designed to provide cricket fans with an interactive and engaging match-watching experience.
+
+During live cricket matches, millions of fans access scoreboards and commentary simultaneously. Traditional score applications primarily focus on displaying scores, whereas Krikbuzz Live aims to provide a more interactive experience through real-time score updates, ball-by-ball commentary, predictions, leaderboards, fan discussions, and AI-powered match assistance.
+
+The application will provide a continuously running demonstration match that simulates cricket deliveries and broadcasts updates to all connected users.
+
+The system will also incorporate AI capabilities to generate contextual commentary, answer questions about match statistics, and moderate fan discussions.
+
+The primary objective is to develop a reliable, responsive, and scalable live cricket platform capable of delivering real-time updates to connected users while ensuring that no deliveries are lost during network interruptions.
+
+# 2. Business Problem Statement
+
+Cricket fans frequently depend on mobile applications to follow live matches.
+
+However, a live cricket experience involves several challenges:
+
+1. **Delayed score updates:** Fans expect scores to update almost immediately after a delivery.
+2. **Network interruptions:** Users may lose connectivity and miss important match events.
+3. **Limited engagement:** Traditional scoreboards offer limited interactive participation.
+4. **Lack of personalized interaction:** Fans often cannot ask contextual questions about the ongoing match.
+5. **Unmoderated discussions:** Public chat environments can contain abusive or inappropriate messages.
+6. **Scalability challenges:** A live match may attract thousands of users simultaneously, placing significant pressure on the backend.
+
+Krikbuzz Live aims to address these challenges through a unified real-time cricket experience.
+
+# 3. Business Objectives
+
+The project aims to achieve the following objectives:
+
+| ID | Business Objective | Expected Outcome |
+|---|---|---|
+| BO-01 | Real-time score delivery | Fans receive ball updates within one second. |
+| BO-02 | Reliable match synchronization | Reconnecting users receive all missed deliveries. |
+| BO-03 | Interactive engagement | Users participate through predictions. |
+| BO-04 | Competitive engagement | Users compete through a live leaderboard. |
+| BO-05 | Community interaction | Fans communicate through match-specific chat. |
+| BO-06 | AI-powered experience | Users receive contextual commentary and match answers. |
+| BO-07 | Content safety | Abusive messages are blocked through AI moderation. |
+| BO-08 | Responsive experience | The application works across mobile and desktop screens. |
+
+# 4. Project Scope
+
+## 4.1 In Scope
+
+The following capabilities are included in the project.
+
+### A. User Authentication and Authorization
+- User registration.
+- User login.
+- Secure password storage.
+- Token-based authentication.
+- Fan and admin roles.
+- Server-side role enforcement.
+
+### B. Live Match Centre
+- Display match information.
+- Live scoreboard.
+- Runs and wickets.
+- Overs and legal delivery count.
+- Current run rate.
+- Ball-by-ball updates.
+- Persistent delivery history.
+
+### C. Real-Time Communication
+- WebSocket-based live updates.
+- Broadcast deliveries to connected users.
+- Sequence-number-based event tracking.
+- Reconnection support.
+- Missed-delivery replay.
+- Ordered delivery processing.
+
+### D. Predictions
+- Predict runs scored in the next over.
+- Prediction categories:
+  - 0–5 runs.
+  - 6–10 runs.
+  - 11+ runs.
+- One prediction per fan per over.
+- Prediction locking when an over starts.
+- Automatic prediction evaluation.
+- Live leaderboard.
+
+### E. Fan Chat
+- Match-specific chat rooms.
+- Real-time message delivery.
+- Message rate limiting.
+- AI-powered content moderation.
+- Blocking abusive messages.
+
+### F. AI Integration
+- One-line commentary for every delivery.
+- Ask the Match question-answering functionality.
+- Data-grounded answers.
+- AI-based chat moderation.
+- Refusal when the required information is unavailable.
+
+## 4.2 Out of Scope for Initial Release
+
+The following capabilities are considered optional enhancements or bonuses rather than mandatory initial-release requirements:
+
+- Push notifications for wickets.
+- Offline scorecard through PWA.
+- Voice-based Ask the Match.
+- Redis-based multi-instance WebSocket scaling.
+- AI-generated innings summaries with three highlights.
+
+# 5. Stakeholders and User Roles
+
+## 5.1 Fan
+
+A fan is a registered user who accesses the match centre.
+
+Responsibilities and capabilities:
+
+- View live match information.
+- Follow ball-by-ball commentary.
+- Submit over predictions.
+- View leaderboard rankings.
+- Participate in fan chat.
+- Ask questions about the match.
+
+## 5.2 Administrator
+
+An administrator manages privileged operations.
+
+Capabilities:
+
+- Access administrative functionality.
+- Trigger match simulation.
+- Perform authorized administrative operations.
+
+Administrative permissions must be enforced on the server rather than relying only on frontend restrictions.
+
+## 5.3 System
+
+The system performs automated operations:
+
+- Generate simulated cricket deliveries.
+- Persist match events.
+- Broadcast real-time updates.
+- Calculate scores.
+- Evaluate predictions.
+- Generate AI commentary.
+- Moderate chat messages.
+
+# 6. Functional Requirements
+
+Functional requirements describe what the application must do.
+
+## FR-01: Authentication
+
+**Description:** The system must allow users to register and authenticate themselves.
+
+Requirements:
+
+- Users must be able to register using name, email, and password.
+- Users must be able to log in using email and password.
+- Passwords must be stored securely as hashes.
+- Successful authentication must return a token and user information.
+- Protected APIs must validate bearer tokens.
+- The system must support fan and admin roles.
+
+**Acceptance Criteria:**
+- A new user can register successfully.
+- Existing users can log in.
+- Invalid credentials are rejected.
+- Unauthorized requests cannot access protected resources.
+- Fans cannot execute administrator-only operations.
+
+## FR-02: Live Match Scoreboard
+
+**Description:** The system must display the current match score accurately.
+
+Required information:
+
+- Total runs.
+- Total wickets.
+- Overs completed.
+- Legal deliveries bowled.
+- Current run rate.
+
+The scoreboard must update after every delivery.
+
+**Acceptance Criteria:**
+- Runs are updated correctly.
+- Wickets are updated correctly.
+- Illegal deliveries do not increase the legal-ball count.
+- Run rate is calculated using legal balls.
+- Scoreboard information remains consistent with stored deliveries.
+
+## FR-03: Ball-by-Ball Feed
+
+**Description:** Every delivery must be stored and made available through the match feed.
+
+Each delivery must contain a unique, increasing sequence number within its match.
+
+**Acceptance Criteria:**
+- Every generated delivery is persisted.
+- Every delivery receives an increasing sequence number.
+- Historical deliveries can be retrieved.
+- Clients can retrieve deliveries after a specified sequence number.
+
+## FR-04: Real-Time WebSocket Communication
+
+**Description:** The system must broadcast every delivery to all connected fans.
+
+Requirements:
+
+- WebSocket endpoint must be available at `/ws`.
+- Clients must identify the match they want to follow.
+- Clients must provide their last received sequence number.
+- Every ball event must contain its type and sequence number.
+- Missed deliveries must be replayed in order before live deliveries.
+
+**Acceptance Criteria:**
+- Connected users receive ball updates within one second.
+- Reconnecting users receive missed deliveries.
+- Delivery order is maintained.
+- Duplicate or missing events are handled safely.
+
+## FR-05: Ball Simulation
+
+**Description:** The system must provide an automatically running demonstration match.
+
+Requirements:
+
+- Demo match ID must be `demo`.
+- At least one delivery must be generated every three seconds.
+- Simulation must continue indefinitely.
+- Deliveries must be persisted.
+- Deliveries must be broadcast to connected users.
+
+**Acceptance Criteria:**
+- The demo match starts and generates deliveries.
+- The match continues without requiring manual intervention.
+- Every generated delivery updates the scoreboard.
+- Fans receive updates through WebSockets.
+
+## FR-06: Predictions
+
+**Description:** Fans must be able to predict the total runs scored in the upcoming over.
+
+Available prediction buckets:
+
+| Bucket | Predicted Runs |
+|---|---|
+| 1 | 0–5 |
+| 2 | 6–10 |
+| 3 | 11+ |
+
+Business rules:
+
+- One prediction per fan per over.
+- Predictions must be submitted before the over begins.
+- Predictions are locked once the over starts.
+- Predictions are evaluated after the over finishes.
+- Correct prediction: 10 points.
+- Adjacent prediction bucket: 3 points.
+- Other incorrect prediction: 0 points.
+
+**Acceptance Criteria:**
+- Users can submit valid predictions.
+- Duplicate predictions are rejected.
+- Predictions cannot be modified after locking.
+- Points are calculated after the over.
+- Leaderboard reflects updated scores.
+
+## FR-07: Leaderboard
+
+**Description:** The system must rank fans according to prediction points.
+
+Requirements:
+
+- Display user rankings.
+- Display accumulated points.
+- Update rankings after predictions are evaluated.
+- Retrieve leaderboard information for a specific match.
+
+## FR-08: Fan Chat
+
+**Description:** Fans must be able to communicate with other fans following the same match.
+
+Business rules:
+
+- Messages belong to a specific match.
+- Messages must be associated with authenticated users.
+- Maximum five messages per user within ten seconds.
+- AI moderation must evaluate messages.
+- Abusive messages must be rejected with HTTP 422.
+
+**Acceptance Criteria:**
+- Valid messages are stored.
+- Messages are delivered in real time.
+- Rate limits are enforced.
+- Moderated abusive messages are not published.
+- Unauthorized users cannot send messages.
+
+## FR-09: AI Commentary
+
+**Description:** The system must generate one line of AI commentary for every delivery.
+
+Requirements:
+
+- Commentary must be generated using ball data only.
+- AI processing must not block live score delivery.
+- Commentary must be associated with the relevant delivery.
+- Commentary generation must happen asynchronously.
+
+**Acceptance Criteria:**
+- Every delivery receives a commentary-generation attempt.
+- Commentary is based on the delivery information.
+- AI delays do not delay WebSocket score delivery.
+
+## FR-10: Ask the Match
+
+**Description:** Users must be able to ask questions about the ongoing match.
+
+Example questions:
+
+- Who is the top scorer?
+- How many wickets have fallen?
+- What is the current run rate?
+- How many runs has a particular player scored?
+
+Requirements:
+
+- Questions must be processed using stored match information.
+- Responses must be grounded in available data.
+- The system must not invent statistics.
+- Unsupported questions must receive an appropriate refusal.
+
+**Acceptance Criteria:**
+- Valid questions receive relevant answers.
+- Answers reflect stored match data.
+- Missing information is not fabricated.
+
+# 7. Non-Functional Requirements
+
+Non-functional requirements define how well the application must operate.
+
+| ID | Requirement | Expected Standard |
+|---|---|---|
+| NFR-01 | Performance | Ball updates delivered within one second. |
+| NFR-02 | Reliability | Missed deliveries replayed after reconnection. |
+| NFR-03 | Scalability | Support testing with 50 concurrent clients. |
+| NFR-04 | Security | JWT authentication and role enforcement. |
+| NFR-05 | Data integrity | Persistent storage of deliveries and user activity. |
+| NFR-06 | Responsiveness | Mobile-first responsive interface. |
+| NFR-07 | Availability | Demo simulation runs continuously. |
+| NFR-08 | Usability | Loading, empty and error states. |
+| NFR-09 | Accessibility | Keyboard and screen-reader basics. |
+| NFR-10 | Maintainability | Modular architecture and automated tests. |
+
+# 8. Business Rules
+
+The application must follow these rules:
+
+1. Every user must authenticate before accessing protected operations.
+2. Users must have an assigned role.
+3. Only administrators can trigger administrative simulation operations.
+4. Every delivery must have a sequence number.
+5. Only legal deliveries count toward the over calculation.
+6. Reconnection must not result in missing historical deliveries.
+7. A fan can submit only one prediction per over.
+8. Predictions lock when the relevant over starts.
+9. Prediction points are assigned after the over finishes.
+10. Users cannot exceed five chat messages within ten seconds.
+11. Abusive chat messages must be blocked.
+12. AI commentary must not delay live delivery broadcasting.
+13. Ask the Match must never invent unavailable match statistics.
+
+# 9. External Interfaces and API Requirements
+
+The application must expose the following API contract.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/health` | Health check |
+| POST | `/api/auth/signup` | User registration |
+| POST | `/api/auth/login` | User authentication |
+| GET | `/api/matches` | Retrieve matches |
+| GET | `/api/matches/:id/balls?since=:seq` | Retrieve deliveries |
+| WS | `/ws?matchId=:id&since=:seq` | Live delivery stream |
+| POST | `/api/matches/:id/predictions` | Submit prediction |
+| GET | `/api/matches/:id/leaderboard` | Retrieve leaderboard |
+| POST | `/api/matches/:id/chat` | Send chat message |
+| POST | `/api/matches/:id/ask` | Ask match-related question |
+| POST | `/api/matches/:id/simulate` | Trigger simulation (admin only) |
+
+### API Response Expectations
+
+Health check:
+
+`GET /api/health`
+
+Response:
+
+```json
+{
+  "status": "ok"
+}
+```
+
+Authentication request:
+
+```json
+{
+  "email": "fan@example.com",
+  "password": "password123",
+  "name": "Cricket Fan"
+}
+```
+
+Authentication response:
+
+```json
+{
+  "token": "generated_jwt_token",
+  "user": {
+    "id": "user_id",
+    "name": "Cricket Fan",
+    "email": "fan@example.com",
+    "role": "fan"
+  }
+}
+```
+
+Ask the Match response:
+
+```json
+{
+  "answer": "The top scorer is ..."
+}
+```
+
+WebSocket ball event:
+
+```json
+{
+  "type": "ball",
+  "seq": 1
+}
+```
+
+The ball event will also carry the delivery information required by the client.
+
+# 10. Project Deliverables
+
+The project will produce the following deliverables:
+
+1. Responsive React frontend.
+2. Backend REST API.
+3. WebSocket server.
+4. PostgreSQL database.
+5. Automated ball simulator.
+6. Authentication and authorization module.
+7. Prediction and leaderboard module.
+8. Fan chat and moderation module.
+9. AI commentary service.
+10. Ask the Match functionality.
+11. Automated tests.
+12. Technical documentation.
+13. Deployment-ready application.
+
+# 11. Project Success Criteria
+
+The project will be considered successful when:
+
+| Evaluation Area | Points |
+|---|---:|
+| Authentication and roles | 10 |
+| Live feed and data model | 12 |
+| Real-time communication | 20 |
+| Predictions and leaderboard | 15 |
+| Fan chat | 10 |
+| AI features | 18 |
+| Engineering, tests, documentation and UX | 15 |
+| **Total** | **100** |
+
+Additional working bonus features can contribute up to 30 extra points.
+
+The final demonstration should successfully demonstrate:
+- Reconnection and missed-delivery replay.
+- Prevention of AI-generated fabricated statistics.
+- System scalability considerations at 100,000 fans.
+
+# 12. Risks and Mitigation
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Network interruptions | Missing live events | Sequence-based replay |
+| High concurrent traffic | Delayed updates | Efficient WebSocket architecture |
+| Database bottlenecks | Slow delivery processing | Indexed queries and optimized writes |
+| AI service latency | Delayed commentary | Asynchronous AI processing |
+| AI hallucinations | Incorrect match information | Database-grounded answers |
+| Chat abuse | Poor user experience | Rate limiting and AI moderation |
+| Duplicate predictions | Incorrect scoring | Database constraints and validation |
+| Unauthorized access | Security vulnerabilities | JWT and server-side role checks |
+
+# 13. Future Enhancements
+
+Potential future improvements include:
+
+- Redis-based WebSocket scaling.
+- AI-generated innings summaries.
+- Push notifications for wickets.
+- Progressive Web App functionality.
+- Offline scorecard support.
+- Voice-based match assistance.
+
+These enhancements are not prerequisites for the initial mandatory release.
+
+# 14. Assumptions and Dependencies
+
+The following assumptions apply:
+
+1. The initial application will use a simulated cricket match rather than a third-party live cricket data feed.
+2. PostgreSQL will be used for persistent storage.
+3. An external LLM service will be used for AI functionality.
+4. Users will access the application through a web browser.
+5. The demo match will remain continuously active.
+6. The system will use sequence numbers to track delivery history.
+7. Internet connectivity is required for live synchronization.
+8. AI service availability may affect AI features but must not block core match updates.
+
+Dependencies:
+
+- Node.js runtime.
+- PostgreSQL database.
+- React frontend environment.
+- External AI provider and API credentials.
+- Deployment infrastructure.
+
+# 15. Open Questions and Clarifications
+
+The following decisions should be finalized during technical design:
+
+1. Should the demo match use realistic innings, overs, wickets and innings transitions?
+2. Should users be able to view historical match statistics?
+3. Should prediction points be accumulated across multiple matches?
+4. Should chat history be available after a user reconnects?
+5. Which AI provider should be selected?
+6. Should the initial deployment support multiple backend instances?
+
+These decisions should not prevent implementation of the mandatory requirements.
+
+---
+
+# 16. Conclusion
+
+Krikbuzz Live aims to deliver an engaging, reliable and AI-powered cricket experience.
+
+The initial development priority is to establish a dependable backend capable of storing every delivery, maintaining correct scoreboard information and broadcasting updates to connected users.
+
+Once the core real-time infrastructure is reliable, interactive features and AI capabilities will be integrated.
+
+The final product should demonstrate not only functional completeness but also sound engineering practices, scalability considerations, data integrity and a user-friendly experience.
+
+**Document Status: Initial BRD — Ready for Technical Design and Review.**

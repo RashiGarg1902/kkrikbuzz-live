@@ -1,0 +1,1638 @@
+# SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
+
+## Krikbuzz Live — A Live Cricket Match Centre with AI
+
+| Document Information | Details |
+|---|---|
+| Project Name | Krikbuzz Live |
+| Document Type | Software Requirements Specification |
+| Version | 1.1 |
+| Date | 27 December 2026 |
+| Status | Updated Draft — Pending Technical Review |
+| Reference | Krikbuzz Live BRD v1.0 |
+| Frontend | React + Vite |
+| Backend | Node.js + Express |
+| Database | PostgreSQL |
+| Real-time Communication | Native WebSocket (`ws`) |
+| AI Provider | OpenAI |
+| Match Format | Realistic T20 — Two Innings |
+
+---
+
+# 1. Introduction
+
+## 1.1 Purpose
+
+This document specifies the functional and non-functional requirements of Krikbuzz Live.
+
+It establishes the expected system behavior, application interfaces, database requirements, security requirements, business rules, and testing criteria.
+
+It serves as the foundation for:
+
+- High-Level Design (HLD).
+- Low-Level Design (LLD).
+- Database schema design.
+- API development.
+- Frontend implementation.
+- Integration testing.
+- System testing.
+- Final evaluation.
+
+## 1.2 Product Scope
+
+Krikbuzz Live is a mobile-first cricket match centre providing real-time cricket information and interactive features.
+
+The application shall support:
+
+1. User registration and authentication.
+2. Fan and administrator roles.
+3. Realistic simulated T20 matches.
+4. Live scoreboard.
+5. Ball-by-ball delivery feed.
+6. Complete player statistics.
+7. Real-time WebSocket broadcasting.
+8. Automatic demo match simulation.
+9. Over-based predictions.
+10. Prediction leaderboard.
+11. Real-time fan chat.
+12. Persistent chat history.
+13. AI chat moderation.
+14. AI-generated ball commentary.
+15. AI-powered Ask the Match.
+
+The demo match shall use the public match identifier `demo`.
+
+## 1.3 Definitions
+
+| Term | Definition |
+|---|---|
+| Delivery | An individual cricket delivery, including illegal deliveries |
+| Legal Delivery | A delivery that counts toward the six-ball over limit |
+| Innings | A team's batting period |
+| Over | Six legal deliveries |
+| Batter | Player currently batting |
+| Bowler | Player delivering the ball |
+| Extras | Runs awarded through wides, no-balls, byes and leg-byes |
+| Sequence Number | Increasing identifier for events |
+| Match Cycle | One complete two-innings match execution |
+| LLM | Large Language Model |
+| JWT | JSON Web Token |
+| WebSocket | Full-duplex communication protocol |
+
+---
+
+# 2. Overall System Description
+
+## 2.1 Product Architecture
+
+The application shall contain the following logical components:
+
+### Frontend
+- Authentication.
+- Match dashboard.
+- Live scoreboard.
+- Ball feed.
+- Player statistics.
+- Predictions.
+- Leaderboard.
+- Fan chat.
+- Ask the Match.
+
+### Backend
+- Authentication and authorization.
+- Match management.
+- Cricket scoring engine.
+- Player statistics engine.
+- Prediction engine.
+- Chat service.
+- AI integration service.
+
+### Real-Time Communication
+- WebSocket connections.
+- Match subscriptions.
+- Ball event broadcasting.
+- Chat event broadcasting.
+- Historical event replay.
+
+### Simulator
+- Automatic match generation.
+- Delivery generation.
+- Player rotation.
+- Match-state transitions.
+- Automatic match-cycle restart.
+
+### Database
+- Users.
+- Teams.
+- Players.
+- Matches.
+- Match cycles.
+- Innings.
+- Deliveries.
+- Predictions.
+- Chat messages.
+- AI commentary.
+
+### AI Service
+OpenAI shall be used for:
+- Ball commentary.
+- Ask the Match.
+- Chat moderation.
+
+AI processing shall remain independent of core match-score processing.
+
+## 2.2 User Roles
+
+### Fan
+
+A fan shall be able to:
+
+- Register and log in.
+- Follow live matches.
+- View player statistics.
+- View ball-by-ball updates.
+- Submit predictions.
+- View leaderboard rankings.
+- Participate in fan chat.
+- Retrieve historical chat messages.
+- Ask match-related questions.
+
+### Administrator
+
+An administrator shall have all fan capabilities and shall additionally be able to:
+
+- Trigger authorized simulation operations.
+- Access administrative functionality.
+
+### System
+
+The system shall automatically:
+
+- Generate deliveries.
+- Calculate scores.
+- Update player statistics.
+- Manage innings.
+- Evaluate predictions.
+- Broadcast events.
+- Generate AI commentary.
+- Moderate chat messages.
+
+---
+
+# 3. Functional Requirements
+
+## 3.1 Authentication and Authorization
+
+### FR-AUTH-01: Registration
+
+The system shall allow users to register using:
+
+- Name.
+- Email.
+- Password.
+
+The system shall validate the input, check email uniqueness, securely hash the password, and create the user.
+
+New users shall receive the `fan` role by default.
+
+### FR-AUTH-02: Login
+
+Users shall authenticate using email and password.
+
+Successful authentication shall return:
+
+- JWT token.
+- User ID.
+- Name.
+- Email.
+- Role.
+
+### FR-AUTH-03: Role Enforcement
+
+The backend shall enforce fan and admin permissions.
+
+Administrative operations shall not be accessible to fans.
+
+### FR-AUTH-04: Token Validation
+
+Protected endpoints shall validate bearer tokens.
+
+Invalid and expired tokens shall be rejected.
+
+---
+
+# 4. Match Management Requirements
+
+## 4.1 Match Format
+
+### FR-MATCH-01: T20 Match Structure
+
+The simulator shall generate realistic T20 matches.
+
+Each match shall consist of:
+
+- Two teams.
+- Eleven players per team.
+- Two innings.
+- Maximum twenty overs per innings.
+- Maximum six legal deliveries per over.
+
+### FR-MATCH-02: Innings Management
+
+The system shall support two innings.
+
+During the first innings:
+
+- Team A shall bat.
+- Team B shall bowl.
+- The system shall maintain Team A's score.
+
+During the second innings:
+
+- Team B shall bat.
+- Team A shall bowl.
+- Team B shall chase the first innings target.
+
+The second innings shall end when:
+
+- The chasing team reaches the target.
+- Ten wickets fall.
+- Twenty overs are completed.
+
+The first innings shall end when:
+
+- Ten wickets fall.
+- Twenty overs are completed.
+
+### FR-MATCH-03: Innings Transition
+
+After the first innings finishes:
+
+1. The innings shall be marked completed.
+2. The first innings score shall be finalized.
+3. The target for the second innings shall be calculated.
+4. Teams shall exchange batting and bowling roles.
+5. The second innings shall begin.
+
+### FR-MATCH-04: Match Completion
+
+After the second innings:
+
+- The final result shall be calculated.
+- The winning team shall be identified.
+- A tie shall be recorded if both teams finish with equal scores.
+- The match shall be marked completed.
+
+### FR-MATCH-05: Automatic Match Cycling
+
+The demo match shall operate continuously.
+
+After a completed match, the system shall automatically initiate another realistic T20 match cycle.
+
+The public identifier shall remain `demo`.
+
+Each cycle shall have its own internal identifier.
+
+Historical cycles shall remain persisted.
+
+Delivery sequence numbers shall remain monotonically increasing within the public demo match event stream, including across cycles.
+
+This allows clients to reconnect without ambiguity.
+
+---
+
+# 5. Cricket Scoring Engine
+
+## 5.1 Delivery Generation
+
+### FR-BALL-01: Delivery Data
+
+Every delivery shall contain sufficient information for score calculation.
+
+Required logical information:
+
+- Match identifier.
+- Match cycle identifier.
+- Innings identifier.
+- Sequence number.
+- Over number.
+- Delivery position.
+- Striker.
+- Non-striker.
+- Bowler.
+- Batter runs.
+- Extras.
+- Extra type.
+- Total runs.
+- Wicket information.
+- Dismissal type.
+- Timestamp.
+
+### FR-BALL-02: Sequence Number
+
+Every delivery shall have a unique increasing sequence number within the public match stream.
+
+Sequence numbers shall not reset when a new match cycle begins.
+
+### FR-BALL-03: Delivery Persistence
+
+Every delivery shall be stored in PostgreSQL.
+
+A committed delivery shall be available for historical retrieval.
+
+The system shall not broadcast a successfully committed ball before persistence succeeds.
+
+## 5.2 Legal Deliveries
+
+### FR-BALL-04: Legal Ball Counting
+
+Only legal deliveries shall increment the legal-ball counter.
+
+The following shall not increment the legal-ball counter:
+
+- Wide.
+- No-ball.
+
+Byes and leg-byes shall count as legal deliveries unless another applicable rule makes the delivery illegal.
+
+### FR-BALL-05: Over Management
+
+An over shall finish after six legal deliveries.
+
+Illegal deliveries may cause an over to contain more than six delivery events.
+
+Over numbering shall be based on completed legal-ball counts.
+
+## 5.3 Runs and Extras
+
+### FR-BALL-06: Batter Runs
+
+The system shall track runs scored directly by the batter.
+
+### FR-BALL-07: Extras
+
+The system shall support:
+
+- Wides.
+- No-balls.
+- Byes.
+- Leg-byes.
+
+The system shall distinguish batter runs from extras.
+
+### FR-BALL-08: Total Runs
+
+Total delivery runs shall be calculated from batter runs and applicable extras.
+
+### FR-BALL-09: Team Score
+
+Team score shall be calculated from the sum of all delivery runs.
+
+## 5.4 Wickets
+
+### FR-BALL-10: Wicket Processing
+
+The system shall support cricket dismissals including:
+
+- Bowled.
+- Caught.
+- LBW.
+- Run out.
+- Stumped.
+- Hit wicket.
+
+Additional dismissal types may be supported.
+
+### FR-BALL-11: Wicket Statistics
+
+The system shall:
+
+- Increment team wickets correctly.
+- Record the dismissed batter.
+- Record the dismissal type.
+- Update the batting scorecard.
+- Update the bowling scorecard where the wicket is credited to the bowler.
+
+Run outs and other non-bowler-credited dismissals shall not incorrectly increase bowler wicket totals.
+
+## 5.5 Strike Rotation
+
+### FR-BALL-12: Strike Management
+
+The system shall update striker and non-striker positions based on completed runs and dismissal events.
+
+### FR-BALL-13: Over-End Strike
+
+At the end of an over, the batting ends shall be exchanged.
+
+The system shall correctly determine the new striker before the next over.
+
+## 5.6 Run Rate
+
+### FR-BALL-14: Current Run Rate
+
+The system shall calculate:
+
+\[
+RR = \frac{\text{Total Runs}}{\text{Legal Balls}/6}
+\]
+
+If no legal deliveries have occurred, the run rate shall be displayed as zero or unavailable.
+
+---
+
+# 6. Player and Team Statistics
+
+## 6.1 Team Management
+
+### FR-PLAYER-01: Teams
+
+Each match shall have two teams.
+
+Each team shall have eleven registered players.
+
+Each player shall belong to a team.
+
+### FR-PLAYER-02: Player Information
+
+Each player shall have:
+
+- Unique identifier.
+- Name.
+- Team identifier.
+- Playing role.
+
+Playing roles may include batter, bowler, all-rounder and wicketkeeper.
+
+## 6.2 Batting Statistics
+
+### FR-PLAYER-03: Batter Statistics
+
+The system shall track:
+
+- Runs scored.
+- Balls faced.
+- Fours.
+- Sixes.
+- Strike rate.
+- Dismissal status.
+- Dismissal type.
+- Fielder involved, where applicable.
+
+Strike rate shall be calculated as:
+
+\[
+SR = \frac{\text{Runs Scored}}{\text{Balls Faced}}\times100
+\]
+
+### FR-PLAYER-04: Balls Faced
+
+Balls faced shall follow cricket scoring rules.
+
+Wides shall not count as balls faced.
+
+No-balls shall count as balls faced for the batter.
+
+### FR-PLAYER-05: Batter Scorecard
+
+The system shall maintain a scorecard for every innings.
+
+## 6.3 Bowling Statistics
+
+### FR-PLAYER-06: Bowler Statistics
+
+The system shall track:
+
+- Legal balls bowled.
+- Overs bowled.
+- Runs conceded.
+- Wickets credited.
+- Economy rate.
+- Maiden overs.
+
+Economy rate shall be calculated as:
+
+\[
+Econ = \frac{\text{Runs Conceded}}{\text{Legal Overs Bowled}}
+\]
+
+### FR-PLAYER-07: Bowler Restrictions
+
+A bowler shall not bowl consecutive overs.
+
+No bowler shall exceed four overs in a twenty-over innings.
+
+### FR-PLAYER-08: Bowling Scorecard
+
+The system shall maintain a bowling scorecard for every innings.
+
+## 6.4 Fielding Statistics
+
+### FR-PLAYER-09: Fielding Statistics
+
+The system shall track applicable fielding contributions:
+
+- Catches.
+- Run-outs.
+- Stumpings.
+
+These statistics shall be associated with the relevant players and dismissal events.
+
+## 6.5 Team Statistics
+
+### FR-PLAYER-10: Team Scorecard
+
+The system shall maintain:
+
+- Total runs.
+- Total wickets.
+- Overs.
+- Extras.
+- Fours.
+- Sixes.
+- Run rate.
+- Fall of wickets.
+
+All statistics shall remain consistent with the underlying delivery records.
+
+## 6.6 Statistics Integrity
+
+### FR-PLAYER-11
+
+Player and team statistics shall be updated through authoritative scoring logic.
+
+The LLM shall not calculate or independently modify official statistics.
+
+---
+
+# 7. Ball Feed and Real-Time Communication
+
+## 7.1 Ball Feed API
+
+### FR-BALL-15
+
+Endpoint:
+
+`GET /api/matches/:id/balls?since=<seq>`
+
+The endpoint shall return all deliveries with sequence numbers greater than the supplied value.
+
+Deliveries shall be ordered by increasing sequence number.
+
+## 7.2 WebSocket
+
+### FR-WS-01
+
+The application shall expose `/ws`. A client shall subscribe by sending a
+versioned JSON frame with its public match identifier and last successfully
+processed ball and chat cursors:
+
+`{"protocolVersion":1,"type":"subscribe","matchId":"demo","lastBallSeq":0,"lastChatSeq":0}`
+
+Match subscriptions are public and read-only; subscription does not require a
+JWT. The WebSocket protocol shall not accept client-side match mutations.
+Clients may send versioned `ping` and `unsubscribe` frames. The server shall
+respond to `ping` with `pong` and clean up the subscription on unsubscribe or
+disconnect.
+
+### FR-WS-02
+
+Every delivery event shall include:
+
+- `protocolVersion: 1`
+- `type: "delivery"`
+- Stable `eventId` and increasing `seq` in the ball stream.
+- `ballSeq` is retained as a compatibility alias for `seq`.
+- Public match, cycle, innings and delivery identifiers.
+- Delivery facts and the committed score snapshot.
+
+### FR-WS-03
+
+Delivery events shall be delivered to all connected subscribers within one
+second.
+
+### FR-WS-04
+
+The system shall support at least fifty concurrent clients.
+
+### FR-WS-05: Reconnection
+
+A reconnecting client shall provide its last successfully applied ball and chat
+sequences.
+
+The server shall:
+
+1. Identify missed deliveries.
+2. Retrieve them from PostgreSQL.
+3. Send them in sequence order.
+4. Ensure replay completes before live events are delivered.
+
+### FR-WS-06: Duplicate Handling
+
+Clients shall deduplicate by event identifier and the correct stream sequence.
+Ball and chat cursors shall remain independent. Sequence gaps shall trigger
+replay or authoritative snapshot resynchronization.
+
+### FR-WS-07: Match Isolation
+
+Events shall only be delivered to clients subscribed to the relevant match.
+
+### FR-WS-08: Chat and Commentary Streams
+
+Approved chat messages shall use `type: "chat_message"` and an independent
+`chatSeq`. Commentary shall reference its delivery using `deliverySeq`, remain
+asynchronous to ball delivery, and replay by stable event identifier so late
+commentary for an earlier delivery is not lost.
+
+---
+
+# 8. Automatic Match Simulator
+
+### FR-SIM-01: Automatic Startup
+
+The simulator shall start automatically when the backend application starts.
+
+### FR-SIM-02: Delivery Frequency
+
+The simulator shall generate at least one delivery event every three seconds while running.
+
+### FR-SIM-03: Realistic Match Generation
+
+The simulator shall generate realistic cricket scenarios.
+
+These shall include:
+
+- Dot balls.
+- Singles and doubles.
+- Boundaries.
+- Wides.
+- No-balls.
+- Byes and leg-byes.
+- Wickets.
+- Over transitions.
+- Innings transitions.
+- Match completion.
+
+### FR-SIM-04: State Persistence
+
+The simulator shall resume using persisted match state after backend restart.
+
+### FR-SIM-05: Single Active Worker
+
+The system shall prevent multiple simulator workers from independently generating deliveries for the same match cycle.
+
+### FR-SIM-06: Administrative Trigger
+
+Endpoint:
+
+`POST /api/matches/:id/simulate`
+
+Only administrators shall be allowed to trigger the administrative simulation operation.
+
+### FR-SIM-07: Continuous Demo
+
+After a match cycle finishes, another match cycle shall begin automatically under the demo match identifier.
+
+---
+
+# 9. Prediction Management
+
+### FR-PRED-01: Prediction Submission
+
+Endpoint:
+
+`POST /api/matches/:id/predictions`
+
+Request:
+
+```json
+{
+  "innings": 1,
+  "over": 2,
+  "bucket": "6-10"
+}
+```
+
+Supported buckets:
+
+- `0-5`
+- `6-10`
+- `11+`
+
+### FR-PRED-02: Prediction Window
+
+Predictions shall open after the previous over finishes.
+
+They shall close when the target over begins.
+
+### FR-PRED-03: Prediction Uniqueness
+
+A user may submit only one prediction per match cycle, innings and over.
+
+### FR-PRED-04: Prediction Locking
+
+Predictions shall become immutable when the target over starts.
+
+### FR-PRED-05: Prediction Scoring
+
+The actual runs scored in the over shall determine the result.
+
+| Prediction Result | Points |
+|---|---:|
+| Correct bucket | 10 |
+| Adjacent bucket | 3 |
+| Other incorrect bucket | 0 |
+
+### FR-PRED-06: Prediction Evaluation
+
+After an over finishes, the system shall:
+
+1. Calculate actual over runs.
+2. Determine the actual bucket.
+3. Compare predictions.
+4. Assign points.
+5. Update leaderboard totals.
+
+### FR-PRED-07: Prediction Persistence
+
+Prediction records shall remain stored in PostgreSQL.
+
+### FR-PRED-08: Validation
+
+Invalid buckets, duplicate predictions, and late predictions shall be rejected.
+
+---
+
+# 10. Leaderboard
+
+### FR-LEADER-01
+
+Endpoint:
+
+`GET /api/matches/:id/leaderboard`
+
+### FR-LEADER-02
+
+The leaderboard shall rank fans by accumulated prediction points.
+
+### FR-LEADER-03
+
+The leaderboard shall display:
+
+- Rank.
+- User name.
+- Total points.
+
+### FR-LEADER-04
+
+Leaderboard results shall be updated after prediction evaluation.
+
+### FR-LEADER-05
+
+Points shall be accumulated within the relevant match cycle.
+
+Cross-cycle cumulative rankings may be introduced separately.
+
+Tie-breaking rules shall be defined during detailed design.
+
+---
+
+# 11. Fan Chat
+
+## 11.1 Message Submission
+
+### FR-CHAT-01
+
+Endpoint:
+
+`POST /api/matches/:id/chat`
+
+Request:
+
+```json
+{
+  "text": "What a fantastic shot!"
+}
+```
+
+### FR-CHAT-02
+
+The backend shall authenticate the sender and validate the message.
+
+### FR-CHAT-03
+
+The system shall enforce a maximum of five messages per user within ten seconds.
+
+### FR-CHAT-04
+
+Every message shall undergo AI moderation.
+
+### FR-CHAT-05
+
+Abusive messages shall be rejected using HTTP 422.
+
+Rejected messages shall not be persisted or broadcast.
+
+## 11.2 Message Persistence
+
+### FR-CHAT-06
+
+Every approved message shall be stored in PostgreSQL.
+
+Required information:
+
+- Message identifier.
+- User identifier.
+- Match identifier.
+- Message text.
+- Message sequence number.
+- Creation timestamp.
+
+## 11.3 Real-Time Chat
+
+### FR-CHAT-07
+
+Approved messages shall be broadcast to connected users subscribed to the same match.
+
+### FR-CHAT-08
+
+Chat events shall use a distinct event type:
+
+`type: "chat_message"`
+
+Chat events shall not interfere with ball event sequencing.
+
+## 11.4 Chat History
+
+### FR-CHAT-09
+
+The system shall retain approved chat messages.
+
+### FR-CHAT-10
+
+The system shall allow users to retrieve historical messages.
+
+Proposed endpoint:
+
+`GET /api/matches/:id/chat?since=<messageSeq>`
+
+### FR-CHAT-11
+
+A reconnecting client shall be able to retrieve messages sent while disconnected.
+
+### FR-CHAT-12
+
+Chat history shall be returned in chronological order.
+
+### FR-CHAT-13
+
+Chat history shall be match-specific.
+
+---
+
+# 12. AI Integration — OpenAI
+
+## 12.1 General Requirements
+
+OpenAI shall be the selected AI provider.
+
+AI integration shall be implemented through a dedicated backend service layer.
+
+API credentials shall remain on the server.
+
+The exact model and API configuration shall be selected during implementation.
+
+## 12.2 AI Commentary
+
+### FR-AI-01
+
+The system shall generate one line of AI commentary for every delivery.
+
+### FR-AI-02
+
+Commentary generation shall use the relevant delivery data only.
+
+### FR-AI-03
+
+Commentary generation shall run asynchronously.
+
+### FR-AI-04
+
+AI delays shall not block score calculation or ball broadcasting.
+
+### FR-AI-05
+
+Commentary shall be associated with its original delivery.
+
+### FR-AI-06
+
+Commentary generation failures shall be logged and handled independently.
+
+## 12.3 Ask the Match
+
+### FR-ASK-01
+
+Endpoint:
+
+`POST /api/matches/:id/ask`
+
+Request:
+
+```json
+{
+  "question": "Who is the top scorer?"
+}
+```
+
+Response:
+
+```json
+{
+  "answer": "The top scorer is ..."
+}
+```
+
+### FR-ASK-02
+
+The system shall retrieve relevant statistics from PostgreSQL.
+
+### FR-ASK-03
+
+The AI shall formulate answers using retrieved information.
+
+### FR-ASK-04
+
+Official numerical statistics shall be calculated by application logic or database queries.
+
+### FR-ASK-05
+
+The AI shall not invent unavailable information.
+
+### FR-ASK-06
+
+Unsupported questions shall receive an appropriate refusal.
+
+### FR-ASK-07
+
+The system shall support questions concerning:
+
+- Top scorer.
+- Highest individual score.
+- Total team score.
+- Current run rate.
+- Total wickets.
+- Bowler statistics.
+- Player strike rates.
+- Boundaries.
+- Match progress.
+
+The list may be expanded as more statistics become available.
+
+## 12.4 AI Moderation
+
+### FR-AI-07
+
+The system shall use OpenAI-based moderation for fan chat.
+
+### FR-AI-08
+
+Abusive messages shall be rejected.
+
+### FR-AI-09
+
+Moderation shall happen before persistence and broadcasting.
+
+### FR-AI-10
+
+AI service failures shall be handled according to the configured moderation failure policy.
+
+The exact failure policy shall be finalized before production deployment.
+
+---
+
+# 13. User Interface Requirements
+
+## UI-01: Authentication
+
+- Registration.
+- Login.
+- Validation.
+- Error messages.
+
+## UI-02: Match Dashboard
+
+- Teams.
+- Current innings.
+- Scoreboard.
+- Overs.
+- Run rate.
+- Match status.
+
+## UI-03: Ball Feed
+
+- Delivery information.
+- Extras.
+- Wickets.
+- Player names.
+- AI commentary.
+
+## UI-04: Player Scorecard
+
+- Batting scorecard.
+- Bowling scorecard.
+- Player statistics.
+- Fall of wickets.
+- Team extras.
+
+## UI-05: Prediction
+
+- Prediction bucket selection.
+- Prediction submission.
+- Lock status.
+- Prediction result.
+
+## UI-06: Leaderboard
+
+- Rank.
+- User name.
+- Total points.
+
+## UI-07: Fan Chat
+
+- Message history.
+- New messages.
+- Message submission.
+- Moderation feedback.
+- Rate-limit feedback.
+
+## UI-08: Ask the Match
+
+- Question input.
+- AI answer.
+- Loading indicator.
+- Error state.
+
+---
+
+# 14. Data Requirements
+
+## 14.1 Database
+
+PostgreSQL shall be used for persistent storage.
+
+## 14.2 Logical Entities
+
+The following entities shall be included in the database design.
+
+| Entity | Purpose |
+|---|---|
+| User | Authentication and roles |
+| Team | Cricket team information |
+| Player | Player details |
+| Match | Public match information |
+| MatchCycle | Individual execution of a demo match |
+| Innings | Innings information |
+| Ball | Delivery-level records |
+| Prediction | User predictions |
+| ChatMessage | Persisted chat messages |
+| Commentary | AI-generated commentary |
+
+## 14.3 User
+
+Proposed attributes:
+
+- id
+- name
+- email
+- passwordHash
+- role
+- createdAt
+- updatedAt
+
+Constraints:
+
+- Unique email.
+- Secure password hash.
+- Valid role.
+
+## 14.4 Team
+
+Proposed attributes:
+
+- id
+- name
+- shortName
+
+## 14.5 Player
+
+Proposed attributes:
+
+- id
+- name
+- teamId
+- role
+
+## 14.6 Match
+
+Proposed attributes:
+
+- id
+- publicIdentifier
+- teamAId
+- teamBId
+- status
+- createdAt
+
+## 14.7 MatchCycle
+
+Proposed attributes:
+
+- id
+- matchId
+- cycleNumber
+- status
+- startedAt
+- completedAt
+
+## 14.8 Innings
+
+Proposed attributes:
+
+- id
+- matchCycleId
+- inningsNumber
+- battingTeamId
+- bowlingTeamId
+- totalRuns
+- totalWickets
+- legalBalls
+- status
+
+## 14.9 Ball
+
+Proposed attributes:
+
+- id
+- matchId
+- matchCycleId
+- inningsId
+- seq
+- overNumber
+- deliveryNumber
+- strikerId
+- nonStrikerId
+- bowlerId
+- batterRuns
+- extraRuns
+- extraType
+- totalRuns
+- isLegal
+- isWicket
+- dismissalType
+- fielderId
+- createdAt
+
+The final schema shall distinguish delivery facts from calculated player statistics.
+
+## 14.10 Prediction
+
+Proposed attributes:
+
+- id
+- userId
+- matchCycleId
+- inningsId
+- overNumber
+- bucket
+- points
+- status
+- createdAt
+
+A database constraint shall prevent duplicate predictions for the same user and over.
+
+## 14.11 ChatMessage
+
+Proposed attributes:
+
+- id
+- userId
+- matchId
+- messageSeq
+- text
+- createdAt
+
+The combination of match and message sequence shall be unique.
+
+## 14.12 Commentary
+
+Proposed attributes:
+
+- id
+- ballId
+- text
+- status
+- createdAt
+
+A commentary record shall be associated with the corresponding delivery.
+
+## 14.13 Data Integrity
+
+The system shall enforce:
+
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Valid roles.
+- Valid prediction buckets.
+- Sequence-number uniqueness.
+- Match and innings relationships.
+
+Derived statistics shall be calculated consistently from authoritative delivery records.
+
+---
+
+# 15. Non-Functional Requirements
+
+## 15.1 Performance
+
+- Ball delivery latency shall be below one second.
+- The application shall support at least fifty concurrent WebSocket clients during evaluation.
+- AI processing shall not block live score delivery.
+- Delivery replay shall use efficient database queries.
+
+## 15.2 Reliability
+
+- Committed deliveries shall remain available.
+- Reconnection shall replay missed events.
+- Duplicate events shall be detectable.
+- Match state shall survive backend restarts.
+- Chat history shall survive disconnections.
+- AI failures shall not interrupt match scoring.
+
+## 15.3 Security
+
+- Passwords shall be hashed.
+- JWT authentication shall protect secured endpoints.
+- Administrative operations shall be protected server-side.
+- User input shall be validated.
+- OpenAI credentials shall remain server-side.
+- Production communication shall use HTTPS and WSS.
+- Public read-only WebSocket match subscriptions shall not require
+  authentication. Fan and administrator write operations remain protected by
+  JWT authentication and server-side authorization.
+
+## 15.4 Usability
+
+- Responsive mobile-first interface.
+- Loading states.
+- Empty states.
+- Error states.
+- Connection status indicators.
+- Clear match status indicators.
+
+## 15.5 Accessibility
+
+- Keyboard navigation.
+- Accessible control labels.
+- Screen-reader support.
+
+## 15.6 Maintainability
+
+- Modular application architecture.
+- Separation of business logic and controllers.
+- Separation of database and presentation logic.
+- Automated tests.
+- Technical documentation.
+- Meaningful Git commits.
+
+---
+
+# 16. Error Handling
+
+The system shall use consistent HTTP status codes.
+
+| Status | Meaning |
+|---|---|
+| 200 | Success |
+| 201 | Resource created |
+| 400 | Invalid request |
+| 401 | Unauthorized |
+| 403 | Forbidden |
+| 404 | Resource not found |
+| 409 | Conflict |
+| 422 | Invalid or abusive content |
+| 429 | Rate limit exceeded |
+| 500 | Internal server error |
+| 503 | Dependency unavailable |
+
+Error responses shall use a consistent structure.
+
+---
+
+# 17. System Workflows
+
+## 17.1 Match Simulation
+
+1. Backend starts.
+2. Simulator checks existing demo match state.
+3. Simulator acquires exclusive control.
+4. Existing match state is loaded or a new cycle is created.
+5. A delivery is generated.
+6. Cricket rules are applied.
+7. Delivery is persisted.
+8. Team statistics are updated.
+9. Player statistics are updated.
+10. WebSocket event is broadcast.
+11. AI commentary generation is triggered asynchronously.
+12. Simulator waits for the next delivery interval.
+13. The process repeats.
+
+## 17.2 Match Completion
+
+1. Current innings ends.
+2. Innings statistics are finalized.
+3. If first innings, second innings begins.
+4. If second innings, match result is calculated.
+5. Match cycle is marked completed.
+6. A new match cycle is initiated automatically.
+7. Historical cycle information remains accessible.
+
+## 17.3 Reconnection
+
+1. Client disconnects.
+2. Client stores its last processed ball sequence.
+3. Client stores its last processed chat sequence.
+4. Client reconnects.
+5. Server receives both sequence positions.
+6. Server retrieves missing events.
+7. Historical events are delivered in order.
+8. Live communication resumes.
+
+## 17.4 Prediction
+
+1. Previous over finishes.
+2. Prediction window opens.
+3. User submits prediction.
+4. Prediction is persisted.
+5. Next over begins.
+6. Predictions lock.
+7. Over finishes.
+8. Actual over runs are calculated.
+9. Predictions are evaluated.
+10. Leaderboard is updated.
+
+## 17.5 AI Commentary
+
+1. Delivery is persisted.
+2. Live ball is broadcast.
+3. Commentary generation is queued asynchronously.
+4. Delivery data is sent to OpenAI.
+5. Commentary is generated.
+6. Commentary is associated with the original delivery.
+7. Commentary becomes available to clients.
+
+## 17.6 Ask the Match
+
+1. User submits a question.
+2. Backend validates the question.
+3. Relevant statistics are retrieved.
+4. Retrieved facts are passed to OpenAI.
+5. OpenAI formulates an answer.
+6. Backend returns the answer.
+7. Unsupported information is refused.
+
+## 17.7 Chat
+
+1. User submits a message.
+2. Backend validates authentication.
+3. Rate limiting is checked.
+4. OpenAI moderation evaluates the message.
+5. Approved message is persisted.
+6. Message is broadcast.
+7. Message becomes part of retrievable chat history.
+
+---
+
+# 18. Testing Requirements
+
+## 18.1 Unit Tests
+
+- Authentication.
+- Password hashing.
+- JWT validation.
+- Legal-ball calculation.
+- Run calculation.
+- Strike rotation.
+- Wicket processing.
+- Batter statistics.
+- Bowler statistics.
+- Prediction scoring.
+- Bucket classification.
+- Rate limiting.
+
+## 18.2 Integration Tests
+
+- Database persistence.
+- Match state transitions.
+- Innings transitions.
+- Simulator restart.
+- Simulator duplicate prevention.
+- WebSocket delivery.
+- Chat persistence.
+- AI moderation.
+- AI commentary.
+- Ask the Match.
+
+## 18.3 WebSocket Tests
+
+- Single-client delivery.
+- Multiple-client broadcasting.
+- Fifty concurrent connections.
+- Reconnection.
+- Ordered replay.
+- No missing events.
+- No replay/live race conditions.
+
+## 18.4 Cricket Engine Tests
+
+- Six legal balls complete an over.
+- Wides do not increment legal-ball count.
+- No-balls do not increment legal-ball count.
+- Byes and leg-byes are recorded correctly.
+- Strike rotation works.
+- Over-end strike changes work.
+- Wickets update scorecards.
+- Innings ends at twenty overs or ten wickets.
+- Chasing team wins upon reaching target.
+- Match result is calculated correctly.
+
+## 18.5 Player Statistics Tests
+
+- Batter runs.
+- Balls faced.
+- Fours and sixes.
+- Strike rate.
+- Bowler legal balls.
+- Bowler runs conceded.
+- Bowler wickets.
+- Economy rate.
+- Fielding statistics.
+
+## 18.6 Chat Tests
+
+- Valid messages.
+- Abusive messages.
+- Rate limiting.
+- Chat persistence.
+- Chat replay.
+- Match isolation.
+
+## 18.7 AI Tests
+
+- Commentary based on delivery data.
+- Commentary failure isolation.
+- Grounded numerical answers.
+- Unsupported question refusal.
+- Moderation of abusive content.
+
+---
+
+# 19. Constraints and Dependencies
+
+## 19.1 Technical Constraints
+
+- React shall be used for the frontend.
+- Node.js and Express shall be used for the backend.
+- PostgreSQL shall be used for persistent storage.
+- Native WebSocket communication shall use `/ws`.
+- Demo match identifier shall remain `demo`.
+- Ball events shall use increasing sequence numbers.
+- The simulator shall generate at least one delivery every three seconds.
+- AI commentary shall not block live delivery.
+- The system shall support fifty concurrent clients.
+
+## 19.2 External Dependencies
+
+- Node.js.
+- PostgreSQL.
+- OpenAI API.
+- Hosting infrastructure.
+- Network connectivity.
+
+## 19.3 Development Environment
+
+- Windows.
+- PostgreSQL installed locally.
+- npm.
+- Git.
+- VS Code or equivalent IDE.
+
+---
+
+# 20. Optional and Future Requirements
+
+### G-01: Redis Scaling
+
+Support two WebSocket server instances using Redis Pub/Sub.
+
+### G-02: AI Innings Summary
+
+Generate three highlights at the end of each innings.
+
+### B-01: Wicket Notifications
+
+Send notifications when wickets fall.
+
+### B-02: PWA
+
+Provide offline scorecard support.
+
+### B-03: Voice Ask the Match
+
+Support voice-based match questions.
+
+---
+
+# 21. Traceability Matrix
+
+| Original Requirement | Updated SRS Coverage |
+|---|---|
+| M1: Authentication and roles | FR-AUTH |
+| M2: Live feed and scoring | FR-BALL, Cricket Scoring Engine |
+| M3: Real-time communication | FR-WS |
+| M4: Predictions | FR-PRED |
+| M5: Fan chat | FR-CHAT |
+| M6: AI | FR-AI, FR-ASK |
+| M7: Product quality | UI and NFR sections |
+
+---
+
+# 22. Acceptance Criteria
+
+The application shall be accepted when:
+
+1. Authentication works.
+2. Roles are enforced on the server.
+3. A realistic two-innings T20 demo match runs.
+4. The simulator starts automatically.
+5. The simulator resumes from persisted state.
+6. Cricket scoring rules are correctly applied.
+7. Player statistics are maintained.
+8. Ball sequence numbers increase continuously.
+9. WebSocket events reach fifty clients within one second.
+10. Reconnection replays all missed deliveries.
+11. Predictions work and are scored correctly.
+12. Leaderboard reflects prediction points.
+13. Fan chat supports real-time communication.
+14. Chat history persists and can be replayed.
+15. Chat rate limits work.
+16. AI moderation blocks abusive content.
+17. OpenAI generates commentary asynchronously.
+18. Ask the Match provides grounded answers.
+19. Unsupported questions are refused.
+20. The application provides responsive and accessible interfaces.
+21. Automated tests pass.
+22. Technical documentation is available.
+
+---
+
+# 23. Open Questions
+
+The following decisions remain for detailed design.
+
+| ID | Question | Status |
+|---|---|---|
+| OQ-01 | Exact dismissal and extras rules | To define in cricket engine LLD |
+| OQ-02 | Player names and team selection | Pending |
+| OQ-03 | Exact OpenAI model | Decide during AI integration |
+| OQ-04 | AI failure and retry policy | Pending |
+| OQ-05 | Leaderboard tie-breaking | Pending |
+| OQ-06 | Historical match browsing | Pending |
+| OQ-07 | Chat history pagination limit | To define in API design |
+| OQ-08 | Admin simulation operation semantics | To define in HLD |
+| OQ-09 | Match-cycle history retention | To define in database design |
+
+---
+
+# 24. Document Change History
+
+| Version | Changes |
+|---|---|
+| 1.0 | Initial SRS based on BRD |
+| 1.1 | Added realistic two-innings T20 match, complete player statistics, automatic simulator startup, persistent chat replay and OpenAI integration |
+
+---
+
+# 25. Conclusion
+
+Krikbuzz Live shall provide a complete real-time cricket experience built around a realistic T20 match simulation.
+
+The application shall maintain authoritative cricket scoring information, player statistics, predictions, chat history, and match events.
+
+The real-time infrastructure shall guarantee ordered delivery replay, while AI capabilities shall enhance user interaction without interfering with core match processing.
+
+The architecture shall prioritize correctness, reliability, maintainability and scalability.
+
+**Document Status: SRS v1.1 — Updated Draft, Ready for Technical Design Review.**
+
+# END OF DOCUMENT

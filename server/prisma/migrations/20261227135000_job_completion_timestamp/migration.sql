@@ -1,0 +1,2 @@
+ALTER TABLE "AIJob"
+ADD COLUMN "completedAt" TIMESTAMP(3);

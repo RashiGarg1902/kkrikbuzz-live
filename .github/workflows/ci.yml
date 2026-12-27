@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  server-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: krikbuzz_live_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d krikbuzz_live_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/krikbuzz_live_dev
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/krikbuzz_live_test
+      JWT_SECRET: ci-only-test-secret-key-with-at-least-32-chars
+      NODE_ENV: test
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Create development database and deploy migrations
+        run: |
+          npm exec prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/krikbuzz_live_test
+      - run: npm run test:release
+      - name: Dependency security audit
+        run: npm run security:audit
+      - name: Secret scan
+        run: |
+          if git grep -n -E '(BEGIN (RSA|OPENSSH|EC) PRIVATE KEY|AKIA[0-9A-Z]{16}|password\s*=\s*[^<[:space:]]|JWT_SECRET\s*=\s*[^<{[:space:]][^[:space:]]*)' -- ':!*.example' ':!*.lock'; then
+            echo "Potential secret detected."
+            exit 1
+          fi
