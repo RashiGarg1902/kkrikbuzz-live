@@ -6,6 +6,9 @@ Run the backend on port 5000 and start the client with `npm run dev`. The Vite
 development server proxies both `/api` and `/ws` to the backend. Production
 deployments must route both paths to the backend on the same origin.
 
+Netlify installs development dependencies for the Vite build even when
+`NODE_ENV` is set to `production`; this is configured in `netlify.toml`.
+
 The match screen initializes from a server snapshot, uses one shared WebSocket
 for live updates and replays, and reloads authoritative data on a sequence gap.
 Delivery history supports `beforeSeq` for loading older records; the existing
