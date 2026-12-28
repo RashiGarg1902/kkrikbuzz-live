@@ -41,7 +41,9 @@ export function mergeDeliveryFeed(history, liveFrames) {
       dismissal: frame.delivery.dismissal,
       inningsNumber: existing?.inningsNumber ?? null,
       strikerId: frame.delivery.strikerId,
+      striker: frame.delivery.striker ?? existing?.striker,
       bowlerId: frame.delivery.bowlerId,
+      bowler: frame.delivery.bowler ?? existing?.bowler,
       replay: Boolean(frame.replay),
     })
   }

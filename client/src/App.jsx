@@ -205,6 +205,9 @@ function MatchCentre() {
         if (next.resyncRequired) {
           void recover()
         } else if (next.lastBallSeq > previous.lastBallSeq) {
+          if (!frame.delivery.striker?.name || !frame.delivery.bowler?.name) {
+            queryClient.invalidateQueries({ queryKey: matchKeys.deliveries('demo') })
+          }
           for (const key of [
             matchKeys.snapshot('demo'),
             matchKeys.scorecard('demo'),

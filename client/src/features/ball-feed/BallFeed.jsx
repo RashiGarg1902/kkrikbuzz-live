@@ -56,7 +56,7 @@ export default function BallFeed({
                     <span>Ball {delivery.seq}</span>
                   </div>
                   <div className="delivery-item__result">
-                    <span>Batter: {delivery.striker?.name ?? delivery.strikerId} · Bowler: {delivery.bowler?.name ?? delivery.bowlerId}</span>
+                    <span>Batter: {delivery.striker?.name ?? 'Player unavailable'} · Bowler: {delivery.bowler?.name ?? 'Player unavailable'}</span>
                     <strong>{delivery.dismissal ? delivery.dismissal.type?.replaceAll('_', ' ') : `${delivery.totalRuns} run${delivery.totalRuns === 1 ? '' : 's'}`}</strong>
                     <span>Batter runs: {delivery.batterRuns}</span>
                     {extraLabel && <span>Extras: {extraLabel}</span>}

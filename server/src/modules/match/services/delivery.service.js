@@ -173,6 +173,8 @@ export async function persistAcceptedDelivery({ matchId, cycleId, inningsId, inn
             strikerId: engineResult.delivery.strikerId,
             nonStrikerId: engineResult.delivery.nonStrikerId,
             bowlerId: engineResult.delivery.bowlerId,
+            striker: delivery.striker,
+            bowler: delivery.bowler,
             batterRuns: engineResult.delivery.batterRuns,
             extras: engineResult.delivery.extras,
             totalRuns: engineResult.delivery.totalRuns,

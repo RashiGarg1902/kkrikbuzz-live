@@ -39,7 +39,12 @@ export async function createDelivery(tx, deliveryData) {
         isLegal: deliveryData.isLegal,
         isFreeHit: deliveryData.isFreeHit ?? false,
       },
-      include: { extras: true, dismissals: true },
+      include: {
+        extras: true,
+        dismissals: true,
+        striker: { select: { id: true, name: true } },
+        bowler: { select: { id: true, name: true } },
+      },
     });
 
     if (deliveryData.extras?.length) {

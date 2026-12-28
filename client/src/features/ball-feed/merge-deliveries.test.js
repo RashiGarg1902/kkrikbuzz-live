@@ -17,6 +17,21 @@ test('older history merges with live deliveries in sequence without replacing pl
   assert.equal(merged[1].bowler.name, 'Bowler')
 })
 
+test('live deliveries expose player names before history is loaded', () => {
+  const [delivery] = mergeDeliveryFeed([], [{
+    ballSeq: 1,
+    deliveryId: 'd1',
+    delivery: {
+      strikerId: 'a',
+      striker: { id: 'a', name: 'Batter' },
+      bowlerId: 'b',
+      bowler: { id: 'b', name: 'Bowler' },
+    },
+  }])
+  assert.equal(delivery.striker.name, 'Batter')
+  assert.equal(delivery.bowler.name, 'Bowler')
+})
+
 test('groups each over including illegal deliveries, separating innings and cycles', () => {
   const deliveries = mergeDeliveryFeed([
     { id: 'd1', seq: 1, cycleId: 'c1', inningsId: 'i1', overNumber: 1, attemptNumber: 1 },

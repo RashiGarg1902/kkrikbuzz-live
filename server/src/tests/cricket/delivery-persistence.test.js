@@ -150,7 +150,18 @@ test("persistAcceptedDelivery commits a legal engine result atomically", async (
       }),
       updateMany: async ({ data }) => { inningsUpdate = data; return { count: 1 }; },
     },
-    delivery: { create: async ({ data }) => ({ id: "delivery-1", ...data }) },
+    delivery: {
+      create: async ({ data, include }) => {
+        assert.deepEqual(include.striker, { select: { id: true, name: true } });
+        assert.deepEqual(include.bowler, { select: { id: true, name: true } });
+        return {
+          id: "delivery-1",
+          ...data,
+          striker: { id: data.strikerId, name: "Batter One" },
+          bowler: { id: data.bowlerId, name: "Bowler One" },
+        };
+      },
+    },
     deliveryExtra: { createMany: async () => ({ count: 0 }) },
     dismissal: { create: async () => ({ id: "dismissal-1" }) },
     battingStats: { upsert: async ({ create }) => create },
@@ -196,6 +207,8 @@ test("persistAcceptedDelivery commits a legal engine result atomically", async (
   assert.equal(outboxPayload.eventVersion, 1);
   assert.equal(outboxPayload.publicMatchId, "demo");
   assert.equal(outboxPayload.ballSeq, 1);
+  assert.deepEqual(outboxPayload.delivery.striker, { id: "batter-1", name: "Batter One" });
+  assert.deepEqual(outboxPayload.delivery.bowler, { id: "bowler-1", name: "Bowler One" });
   assert.equal(outboxPayload.delivery.totalRuns, 4);
   assert.equal(outboxPayload.score.runs, 4);
   assert.equal(outboxPayload.score.legalBalls, 1);
