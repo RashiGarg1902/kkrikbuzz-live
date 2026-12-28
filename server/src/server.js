@@ -1,6 +1,6 @@
 import prisma from "./lib/prisma.js";
 import { config } from "./config/index.js";
-import app from "./app.js";
+import { createApp } from "./app.js";
 import { startSimulator } from "./modules/simulator/index.js";
 import {
   createWebSocketGateway,
@@ -8,6 +8,7 @@ import {
 } from "./modules/realtime/index.js";
 import { createLogger } from "./lib/logger.js";
 import { startCommentaryJobWorker } from "./modules/jobs/index.js";
+const app = createApp({ db: prisma });
 const logger = createLogger({ level: config.logLevel });
 let outboxDispatchLoop = null;
 let commentaryJobWorker = null;
