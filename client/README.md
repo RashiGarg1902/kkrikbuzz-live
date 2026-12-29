@@ -1,10 +1,13 @@
-# React + Vite
+# Krikbuzz Live client
+
+Setup and deployment steps are in the [project README](../README.md).
 
 ## Match development
 
 Run the backend on port 5000 and start the client with `npm run dev`. The Vite
-development server proxies both `/api` and `/ws` to the backend. Production
-deployments must route both paths to the backend on the same origin.
+development server proxies both `/api` and `/ws` to the backend. In production,
+`/api` must be routed to the backend on the same origin. `/ws` must be too,
+unless `VITE_WS_URL` gives the WebSocket address at build time.
 
 Netlify installs development dependencies for the Vite build even when
 `NODE_ENV` is set to `production`; this is configured in `netlify.toml`.
@@ -27,18 +30,3 @@ submissions return HTTP 503. `MODERATION_TIMEOUT_MS` defaults to 5000 and
 accepts values from 1 to 60000 milliseconds. Restart the backend after changes.
 Chat moderation is release-configured to fail closed: provider failures,
 timeouts and malformed responses are not stored or published.
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.

@@ -47,12 +47,13 @@ Set secrets in the shell or an external environment file:
 ```bash
 export JWT_SECRET="<32-or-more-random-characters>"
 export CORS_ALLOWED_ORIGINS="http://localhost:8080"
+export POSTGRES_PASSWORD="<database-password>"
 docker compose up --build -d
 ```
 
 The migrate service runs `prisma migrate deploy` before the server starts. The client is exposed on `HTTP_PORT` (default 8080).
 
-Do not use the Compose fallback PostgreSQL password in any real environment.
+Compose has no default PostgreSQL password; `POSTGRES_PASSWORD` is required.
 
 ## Startup and health
 
