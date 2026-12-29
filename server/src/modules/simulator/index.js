@@ -38,4 +38,5 @@ export {
   SimulatorProposalError,
   createSimulatorService,
   startSimulator,
+  startSimulatorWithRetry,
 } from "./simulator.service.js";

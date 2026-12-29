@@ -1,7 +1,7 @@
 import prisma from "./lib/prisma.js";
 import { config } from "./config/index.js";
 import { createApp } from "./app.js";
-import { startSimulator } from "./modules/simulator/index.js";
+import { startSimulatorWithRetry } from "./modules/simulator/index.js";
 import {
   createWebSocketGateway,
   startOutboxDispatchLoop,
@@ -13,7 +13,8 @@ const logger = createLogger({ level: config.logLevel });
 let outboxDispatchLoop = null;
 let commentaryJobWorker = null;
 let realtimeGateway = null;
-let simulatorService = null;
+let simulatorStartup = null;
+const simulatorStartupAbort = new AbortController();
 let server = null;
 let shuttingDown = false;
 
@@ -54,9 +55,10 @@ async function start() {
     return null;
   });
 
-  simulatorService = await startSimulator({
+  simulatorStartup = startSimulatorWithRetry({
     db: prisma,
     logger,
+    signal: simulatorStartupAbort.signal,
   }).catch((error) => {
     logger.error("Simulator startup failed", {
       code: error?.code,
@@ -70,11 +72,13 @@ async function stopServices() {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info("Graceful shutdown started");
+  simulatorStartupAbort.abort();
   await new Promise((resolve) => server?.close(() => resolve()));
   await commentaryJobWorker?.stop();
   await outboxDispatchLoop?.stop();
   await realtimeGateway?.close();
   try {
+    const simulatorService = await simulatorStartup;
     await simulatorService?.stop();
   } catch (error) {
     logger.error("Simulator shutdown failed", {

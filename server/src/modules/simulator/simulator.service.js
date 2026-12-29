@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { INNINGS_STATUS } from "../cricket/index.js";
 import { persistAcceptedDelivery } from "../match/index.js";
 import { orchestrateInningsTransition } from "../match/index.js";
@@ -323,7 +324,7 @@ export function createSimulatorService({
     });
     if (!acquired) {
       recordSimulatorLeaseMetric("acquisitionFailed");
-      log("error", "Simulator lease acquisition failed.", {
+      log("warn", "Simulator lease acquisition failed.", {
         ownerId,
         matchId: leaseMatchId,
       });
@@ -428,6 +429,28 @@ export function createSimulatorService({
     },
   };
   return service;
+}
+
+// During a rolling deploy the previous instance still holds the lease.
+export async function startSimulatorWithRetry({
+  signal,
+  retryDelayMs = 10000,
+  start = startSimulator,
+  ...options
+} = {}) {
+  while (!signal?.aborted) {
+    try {
+      return await start(options);
+    } catch (error) {
+      if (error?.code !== "LEASE_LOST") throw error;
+      options.logger?.info?.("Simulator lease is busy; retrying.", {
+        retryDelayMs,
+      });
+      // Rejects only when aborted, which ends the loop.
+      await delay(retryDelayMs, undefined, { signal }).catch(() => {});
+    }
+  }
+  return null;
 }
 
 export async function startSimulator(options = {}) {

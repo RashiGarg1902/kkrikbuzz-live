@@ -12,6 +12,7 @@ import {
   renewSimulatorLease,
   selectNextBowler,
   startSimulator,
+  startSimulatorWithRetry,
 } from "../../modules/simulator/index.js";
 import { createInnings } from "../../modules/cricket/index.js";
 import { runDeliveryLoop } from "../../modules/simulator/scheduler/delivery-loop.js";
@@ -532,6 +533,38 @@ test("simulator startup rejects an unavailable lease", async () => {
     () => service.start(),
     (error) => error.code === "LEASE_LOST",
   );
+});
+
+test("simulator startup retries until a busy lease is free", async () => {
+  const service = {};
+  let attempts = 0;
+  const result = await startSimulatorWithRetry({
+    retryDelayMs: 1,
+    start: async () => {
+      attempts += 1;
+      if (attempts < 3) {
+        throw Object.assign(new Error("busy"), { code: "LEASE_LOST" });
+      }
+      return service;
+    },
+  });
+
+  assert.equal(result, service);
+  assert.equal(attempts, 3);
+});
+
+test("simulator startup retry stops on shutdown", async () => {
+  const controller = new AbortController();
+  const startup = startSimulatorWithRetry({
+    signal: controller.signal,
+    retryDelayMs: 60000,
+    start: async () => {
+      throw Object.assign(new Error("busy"), { code: "LEASE_LOST" });
+    },
+  });
+  setImmediate(() => controller.abort());
+
+  assert.equal(await startup, null);
 });
 
 test("cycle completion releases lease and hands off to next-cycle orchestrator", async () => {
