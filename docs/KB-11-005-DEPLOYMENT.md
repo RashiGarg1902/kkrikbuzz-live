@@ -45,7 +45,7 @@ Repeat migration and seed operations; seed scripts use upserts and are not destr
 Set secrets in the shell or an external environment file:
 
 ```bash
-export JWT_SECRET="<32-or-more-random-characters>"
+export JWT_SECRET=<32-or-more-random-characters>
 export CORS_ALLOWED_ORIGINS="http://localhost:8080"
 docker compose up --build -d
 ```

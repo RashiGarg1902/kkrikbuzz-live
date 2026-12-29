@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 
+import { config } from "../../config/index.js";
+
 import {
   hashPassword,
   loginUser,
@@ -40,7 +42,7 @@ test("login issues a signed token with bounded expiry and safe user", async () =
   assert.equal("passwordHash" in result.user, false);
   assert.equal(typeof result.token, "string");
 
-  const payload = jwt.verify(result.token, "development-secret-key-change-for-production-123456", {
+  const payload = jwt.verify(result.token, config.auth.jwtSecret, {
     algorithms: ["HS256"],
   });
   assert.equal(payload.sub, "user-1");
