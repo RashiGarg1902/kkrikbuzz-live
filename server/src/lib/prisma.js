@@ -8,6 +8,9 @@ const adapter = new PrismaPg({
 
 const prisma = new PrismaClient({
   adapter,
+  // Saving a delivery takes many round trips and can exceed the 5s default
+  // when the database is in a different region from the server.
+  transactionOptions: { maxWait: 10000, timeout: 30000 },
 });
 
 export default prisma;
