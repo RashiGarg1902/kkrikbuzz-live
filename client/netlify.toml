@@ -3,5 +3,5 @@
 
 [[redirects]]
   from = "/api/*"
-  to = "https://kkrikbuzz-live.onrender.com/api/:splat"
+  to = "https://krikbuzz-live-htiv.onrender.com/api/:splat"
   status = 200
